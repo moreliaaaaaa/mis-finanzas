@@ -10,6 +10,7 @@ import {
   updateTransaction,
   deleteTransaction,
 } from "../state.js";
+import { obtenerDelStorage } from "../storage.js";
 import {
   guardarTransaccionSupabase,
   actualizarTransaccionSupabase,
@@ -29,6 +30,10 @@ import { generarId, obtenerFechaHoy } from "../utils.js";
 import { CATEGORIAS, GRUPOS_CATEGORIAS, MENSAJES } from "../constants.js";
 import { recalcularYRenderizar } from "./dashboard.js";
 import { obtenerCategorias } from "./categories.js";
+
+function verificarCopiaLocal(transactions) {
+  return JSON.stringify(obtenerDelStorage("transactions")) === JSON.stringify(transactions);
+}
 
 /**
  * Guarda o actualiza una transacción
@@ -59,29 +64,42 @@ export async function guardarRegistro() {
     detalle,
   };
 
+  const transaccionesAnteriores = state.transactions.map((transaction) => ({ ...transaction }));
+  let transaccionAplicada = false;
+
   try {
     mostrarCargandoBoton("#btn-submit", editId ? "Actualizando..." : "Guardando...");
 
     if (editId) {
       // Modo edición
       updateTransaction(editId, transaccionData);
+      transaccionAplicada = true;
 
       if (getSupabaseClient()) {
-        await actualizarTransaccionSupabase(editId, transaccionData);
+        const sincronizado = await actualizarTransaccionSupabase(editId, transaccionData);
+        if (sincronizado) mostrarToast("success", MENSAJES.success.actualizar);
+      } else {
+        if (!verificarCopiaLocal(getState().transactions)) {
+          throw new Error("No se pudo guardar el movimiento en este dispositivo. Libera espacio e inténtalo de nuevo.");
+        }
+        mostrarToast("success", MENSAJES.success.actualizar);
       }
-
-      mostrarToast("success", MENSAJES.success.actualizar);
     } else {
       // Modo nuevo
       const newId = generarId();
       const newTx = { id: newId, ...transaccionData };
       addTransaction(newTx);
+      transaccionAplicada = true;
 
       if (getSupabaseClient()) {
-        await guardarTransaccionSupabase(newTx);
+        const sincronizado = await guardarTransaccionSupabase(newTx);
+        if (sincronizado) mostrarToast("success", MENSAJES.success.guardar);
+      } else {
+        if (!verificarCopiaLocal(getState().transactions)) {
+          throw new Error("No se pudo guardar el movimiento en este dispositivo. Libera espacio e inténtalo de nuevo.");
+        }
+        mostrarToast("success", MENSAJES.success.guardar);
       }
-
-      mostrarToast("success", MENSAJES.success.guardar);
     }
 
     limpiarFormulario("form-movimiento");
@@ -91,7 +109,10 @@ export async function guardarRegistro() {
     recalcularYRenderizar();
   } catch (error) {
     console.error("Error guardando:", error);
-    mostrarToast("error", MENSAJES.error.errorGuardar);
+    if (transaccionAplicada) {
+      setState({ transactions: transaccionesAnteriores });
+    }
+    mostrarToast("error", error?.message || MENSAJES.error.errorGuardar);
   } finally {
     ocultarCargandoBoton("#btn-submit");
   }

@@ -44,13 +44,19 @@ function debePrecachear(filePath) {
 }
 
 const sw = await readFile(swPath, "utf8");
-const files = (await listarArchivos(distDir))
+const filePaths = (await listarArchivos(distDir))
   .filter(debePrecachear)
-  .map(toPublicUrl)
   .sort();
 
-const buildId = createHash("sha256").update(files.join("\n")).digest("hex").slice(0, 12);
-const manifest = files.map((url) => `  ${JSON.stringify(url)},`).join("\n");
+const files = await Promise.all(filePaths.map(async (filePath) => ({
+  url: toPublicUrl(filePath),
+  content: await readFile(filePath),
+})));
+const buildFingerprint = files
+  .map(({ url, content }) => `${url}:${createHash("sha256").update(content).digest("hex")}`)
+  .join("\n");
+const buildId = createHash("sha256").update(buildFingerprint).digest("hex").slice(0, 12);
+const manifest = files.map(({ url }) => `  ${JSON.stringify(url)},`).join("\n");
 
 const nextSw = sw
   .replace("__BUILD_ID__", `v6-${buildId}`)

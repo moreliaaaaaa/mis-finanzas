@@ -184,6 +184,33 @@ test("crear y editar desde el formulario respeta schema.sql y conserva created_a
   assert.deepEqual(api.listarPendientes(), []);
 });
 
+test("no informa éxito ni conserva el movimiento si falla la copia local y la cola", async () => {
+  globalThis.__form = { "#categoria": "agua", "#monto": "125.50", "#fecha": "2026-09-14" };
+  globalThis.localStorage.setItem = () => { throw new Error("quota exceeded"); };
+
+  await api.guardarRegistro();
+
+  assert.deepEqual(api.getState().transactions, []);
+  assert.deepEqual(api.listarPendientes(), []);
+  assert.equal(globalThis.__form["#monto"], "125.50");
+  assert.ok(globalThis.__toasts.some(([type]) => type === "error"));
+  assert.ok(!globalThis.__toasts.some(([type]) => type === "success"));
+});
+
+test("no informa sincronización completada cuando queda una copia pendiente durable", async () => {
+  globalThis.__form = { "#categoria": "agua", "#monto": "125.50", "#fecha": "2026-09-14" };
+  db.failWrite = true;
+
+  await api.guardarRegistro();
+
+  assert.equal(api.getState().transactions.length, 1);
+  assert.equal(api.listarPendientes().length, 1);
+  assert.ok(globalThis.__toasts.some(([type, message]) =>
+    type === "warning" && /pendiente de sincronizar/i.test(message)
+  ));
+  assert.ok(!globalThis.__toasts.some(([type]) => type === "success"));
+});
+
 test("los pendientes antiguos con timestamp se reenvían sin modificar sus datos locales", async () => {
   const timestamp = "2026-09-01T10:00:00Z";
   const insert = { id: "legacy-insert", tipo: "egreso", categoria: "agua", monto: 10, fecha: "2026-09-01", detalle: "Sin conexión", timestamp };

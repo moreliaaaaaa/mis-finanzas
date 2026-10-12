@@ -16,7 +16,18 @@ export async function registrarServiceWorker() {
   }
 
   try {
-    await navigator.serviceWorker.register("/sw.js");
+    const hadController = Boolean(navigator.serviceWorker.controller);
+    const registration = await navigator.serviceWorker.register("/sw.js", {
+      updateViaCache: "none",
+    });
+    if (hadController) {
+      navigator.serviceWorker.addEventListener(
+        "controllerchange",
+        () => window.location.reload(),
+        { once: true }
+      );
+    }
+    await registration.update();
     return true;
   } catch (error) {
     console.error("Error registrando Service Worker:", error);

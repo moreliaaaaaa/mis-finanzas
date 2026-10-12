@@ -33,7 +33,8 @@ function obtenerPendientes() {
 }
 
 function guardarPendientes(pendientes) {
-  guardarEnStorage(STORAGE_PENDIENTES, pendientes);
+  if (!guardarEnStorage(STORAGE_PENDIENTES, pendientes)) return false;
+  return JSON.stringify(obtenerPendientes()) === JSON.stringify(pendientes);
 }
 
 let pendingSync = null;
@@ -41,15 +42,23 @@ let pendingSync = null;
 export function listarPendientes() { return obtenerPendientes(); }
 
 async function guardarOperacionPendiente(accion, id, data) {
-  if (!isSupabaseConfigured() || !getState().userId) return false;
+  if (!isSupabaseConfigured()) {
+    throw new Error("Supabase no está configurado para guardar este movimiento.");
+  }
+  if (!getState().userId) {
+    throw new Error("No hay una cuenta activa para sincronizar este movimiento.");
+  }
   const token = crypto.randomUUID();
   const previous = obtenerPendientes().find((item) => item.id === id);
   // Una edición de una inserción aún pendiente sigue siendo una inserción.
   if (accion === "update" && previous?.accion === "insert") accion = "insert";
-  guardarPendientes([
+  const pendientes = [
     ...obtenerPendientes().filter((item) => item.id !== id),
     { accion, id, data, token },
-  ]);
+  ];
+  if (!guardarPendientes(pendientes) || !obtenerPendientes().some((item) => item.token === token)) {
+    throw new Error("No se pudo guardar una copia local del movimiento. Libera espacio e inténtalo de nuevo.");
+  }
   await sincronizarPendientes();
   const saved = !obtenerPendientes().some((item) => item.token === token);
   if (!saved) mostrarToast("warning", "Guardado en este dispositivo. Pendiente de sincronizar con la nube.");

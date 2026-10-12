@@ -5,7 +5,7 @@
  */
 
 const BUILD_ID = "__BUILD_ID__";
-const CACHE_NAME = `misfinanzas-${BUILD_ID}`;
+const CACHE_NAME = `finanzas-${BUILD_ID}`;
 const STATIC_PRECACHE_URLS = [
   "/",
   "/index.html",
@@ -73,7 +73,10 @@ self.addEventListener("activate", (event) => {
       .then((cacheNames) =>
         Promise.all(
           cacheNames
-            .filter((name) => name !== CACHE_NAME)
+            .filter((name) =>
+              name !== CACHE_NAME &&
+              (name.startsWith("finanzas-") || name.startsWith("misfinanzas-"))
+            )
             .map((name) => caches.delete(name))
         )
       )
