@@ -14,6 +14,10 @@ let chartLoader = null;
 let egresosRender = 0;
 let tendenciaRender = 0;
 let comparativaRender = 0;
+const genericChartInstances = new Set();
+const genericChartRenders = new WeakMap();
+let genericChartRequest = 0;
+let genericChartGeneration = 0;
 
 async function cargarChart() {
   if (!chartLoader) {
@@ -21,6 +25,37 @@ async function cargarChart() {
   }
 
   return chartLoader;
+}
+
+function obtenerColoresEjes(isDark) {
+  return {
+    ticks: { color: isDark ? "#94a3b8" : "#475569" },
+    grid: {
+      color: isDark ? "rgba(148,163,184,0.1)" : "rgba(148,163,184,0.2)",
+    },
+  };
+}
+
+async function prepararGraficoGenerico(canvas) {
+  const request = ++genericChartRequest;
+  const generation = genericChartGeneration;
+  genericChartRenders.set(canvas, request);
+
+  const Chart = await cargarChart();
+  if (
+    generation !== genericChartGeneration ||
+    genericChartRenders.get(canvas) !== request
+  ) {
+    return null;
+  }
+
+  const existingChart = Chart.getChart(canvas);
+  if (existingChart) {
+    existingChart.destroy();
+    genericChartInstances.delete(existingChart);
+  }
+
+  return { Chart, isDark: getState().currentTheme === "dark" };
 }
 
 /**
@@ -502,9 +537,11 @@ export async function crearGraficoBarras(canvasId, labels, data) {
   const canvas = document.getElementById(canvasId);
   if (!canvas) return;
 
-  const Chart = await cargarChart();
+  const prepared = await prepararGraficoGenerico(canvas);
+  if (!prepared) return;
+  const { Chart, isDark } = prepared;
 
-  return new Chart(canvas, {
+  const chart = new Chart(canvas, {
     type: "bar",
     data: {
       labels,
@@ -530,10 +567,16 @@ export async function crearGraficoBarras(canvasId, labels, data) {
       scales: {
         x: {
           beginAtZero: true,
+          ...obtenerColoresEjes(isDark),
+        },
+        y: {
+          ...obtenerColoresEjes(isDark),
         },
       },
     },
   });
+  genericChartInstances.add(chart);
+  return chart;
 }
 
 /**
@@ -546,9 +589,11 @@ export async function crearGraficoLineas(canvasId, labels, data) {
   const canvas = document.getElementById(canvasId);
   if (!canvas) return;
 
-  const Chart = await cargarChart();
+  const prepared = await prepararGraficoGenerico(canvas);
+  if (!prepared) return;
+  const { Chart, isDark } = prepared;
 
-  return new Chart(canvas, {
+  const chart = new Chart(canvas, {
     type: "line",
     data: {
       labels,
@@ -579,10 +624,16 @@ export async function crearGraficoLineas(canvasId, labels, data) {
       scales: {
         y: {
           beginAtZero: true,
+          ...obtenerColoresEjes(isDark),
+        },
+        x: {
+          ...obtenerColoresEjes(isDark),
         },
       },
     },
   });
+  genericChartInstances.add(chart);
+  return chart;
 }
 
 /**
@@ -593,6 +644,7 @@ export function destruirGraficos() {
   egresosRender++;
   tendenciaRender++;
   comparativaRender++;
+  genericChartGeneration++;
   if (chartInstance) {
     chartInstance.destroy();
     chartInstance = null;
@@ -605,6 +657,8 @@ export function destruirGraficos() {
     chartComparativaInstance.destroy();
     chartComparativaInstance = null;
   }
+  genericChartInstances.forEach((chart) => chart.destroy());
+  genericChartInstances.clear();
 }
 
 export default {

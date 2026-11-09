@@ -495,6 +495,42 @@ export function renderizarHistorialDashboard() {
   html += `<div class="results-count">${totalItems} registro(s) encontrado(s)</div>`;
 
   container.innerHTML = html;
+  const historyItems = [...container.querySelectorAll(".history-item")];
+  const esPantallaTactil = window.matchMedia("(hover: none), (pointer: coarse)").matches;
+  if (esPantallaTactil) {
+    let holdTimer;
+    let longPressActivado = false;
+    const cerrarAcciones = () => historyItems.forEach((item) => item.classList.remove("is-actions-visible"));
+
+    historyItems.forEach((item) => {
+      item.addEventListener("contextmenu", (event) => event.preventDefault());
+      item.addEventListener("pointerdown", (event) => {
+        if (event.pointerType === "mouse" || event.target.closest("button")) return;
+        longPressActivado = false;
+        clearTimeout(holdTimer);
+        holdTimer = window.setTimeout(() => {
+          cerrarAcciones();
+          item.classList.add("is-actions-visible");
+          longPressActivado = true;
+        }, 550);
+      });
+      ["pointerup", "pointercancel", "pointerleave"].forEach((tipo) => {
+        item.addEventListener(tipo, () => clearTimeout(holdTimer));
+      });
+      item.addEventListener("click", (event) => {
+        if (longPressActivado) {
+          event.preventDefault();
+          event.stopPropagation();
+          longPressActivado = false;
+        }
+      }, true);
+    });
+
+    document.addEventListener("pointerdown", (event) => {
+      if (!event.target.closest(".history-item")) cerrarAcciones();
+    });
+  }
+
   container.querySelectorAll("[data-history-action]").forEach((button) => {
     button.addEventListener("click", () => {
       const id = button.dataset.transactionId;

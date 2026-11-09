@@ -126,16 +126,27 @@
   }
 
   .history-summary {
-    gap: 0.5rem;
-    padding: 0.875rem;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 0.62fr) minmax(0, 1fr);
+    gap: 0.35rem;
+    padding: 0.75rem 0.625rem;
   }
 
   .history-summary-stat + .history-summary-stat {
-    padding-left: 0.625rem;
+    min-width: 0;
+    padding-left: 0.45rem;
+  }
+
+  .history-summary-label {
+    font-size: 0.6rem;
+    letter-spacing: 0.04em;
   }
 
   .history-summary-value {
-    font-size: 0.9rem;
+    min-width: 0;
+    font-size: clamp(0.62rem, 3.15vw, 0.82rem);
+    letter-spacing: -0.035em;
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
   }
 }
 

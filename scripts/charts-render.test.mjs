@@ -15,7 +15,12 @@ const bundle = await build({
           this.canvas = canvas; this.config = config;
           globalThis.__activeCharts.set(canvas.id, this);
         }
-        destroy() { globalThis.__activeCharts.delete(this.canvas.id); }
+        destroy() {
+          if (globalThis.__activeCharts.get(this.canvas.id) === this) {
+            globalThis.__activeCharts.delete(this.canvas.id);
+          }
+        }
+        static getChart(canvas) { return globalThis.__activeCharts.get(canvas.id); }
       }`, loader: "js" }));
   } }],
 });
@@ -60,4 +65,28 @@ test("destruir gráficos cancela también los renderizados pendientes", async ()
   api.destruirGraficos();
   await pending;
   assert.equal(globalThis.__activeCharts.size, 0);
+});
+
+test("los gráficos genéricos reemplazan la instancia previa y se destruyen", async () => {
+  const first = await api.crearGraficoBarras("generic-bars", ["A"], [10]);
+  const second = await api.crearGraficoBarras("generic-bars", ["B"], [20]);
+
+  assert.notEqual(first, second);
+  assert.equal(globalThis.__activeCharts.size, 1);
+  assert.equal(globalThis.__activeCharts.get("generic-bars"), second);
+
+  api.destruirGraficos();
+  assert.equal(globalThis.__activeCharts.size, 0);
+});
+
+test("los gráficos genéricos ajustan los ejes al tema oscuro", async () => {
+  api.setState({ currentTheme: "dark" });
+  const barChart = await api.crearGraficoBarras("generic-dark-bars", ["A"], [10]);
+  const lineChart = await api.crearGraficoLineas("generic-dark-lines", ["A"], [10]);
+
+  for (const chart of [barChart, lineChart]) {
+    assert.equal(chart.config.options.scales.x.ticks.color, "#94a3b8");
+    assert.equal(chart.config.options.scales.y.ticks.color, "#94a3b8");
+    assert.equal(chart.config.options.scales.x.grid.color, "rgba(148,163,184,0.1)");
+  }
 });

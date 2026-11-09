@@ -1,0 +1,45 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Reporte Financiero - Morelia Finanzas</title>
+  <style>{{styles}}</style>
+</head>
+<body>
+  <header class="header">
+    <h1>Morelia Finanzas</h1>
+    <p>Reporte financiero generado el {{generatedDate}}</p>
+  </header>
+  <section class="summary" aria-label="Resumen financiero">
+    <article class="summary-card summary-card--income">
+      <h2 class="summary-label">Ingresos Totales</h2>
+      <p class="summary-value">{{totalIngresos}}</p>
+    </article>
+    <article class="summary-card summary-card--expense">
+      <h2 class="summary-label">Egresos Totales</h2>
+      <p class="summary-value">{{totalEgresos}}</p>
+    </article>
+    <article class="summary-card summary-card--balance">
+      <h2 class="summary-label">Balance Neto</h2>
+      <p class="summary-value">{{balance}}</p>
+    </article>
+  </section>
+  <table>
+    <thead>
+      <tr>
+        <th>Fecha</th>
+        <th>Tipo</th>
+        <th>Categoría</th>
+        <th class="amount">Monto</th>
+        <th>Detalle</th>
+      </tr>
+    </thead>
+    <tbody>{{transactionRows}}</tbody>
+  </table>
+  {{savingsTransfersSection}}
+  <footer class="footer">
+    <p>MisFinanzas - Reporte del periodo {{periodStart}} - {{periodEnd}} | {{transactionCount}} transacciones</p>
+  </footer>
+</body>
+</html>

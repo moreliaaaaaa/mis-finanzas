@@ -14,6 +14,14 @@ const bundle = await build({
   plugins: [{
     name: "export-period-adapters",
     setup(builder) {
+      builder.onResolve({ filter: /\.(?:html\?raw|css\?inline)$/ }, ({ path }) => ({
+        path,
+        namespace: "test-assets",
+      }));
+      builder.onLoad({ filter: /.*/, namespace: "test-assets" }, ({ path }) => ({
+        contents: `export default ${JSON.stringify(path.endsWith(".html?raw") ? "<html></html>" : "")};`,
+        loader: "js",
+      }));
       builder.onResolve({ filter: /(?:ui|constants|utils)\.js$/ }, ({ path }) => ({ path, namespace: "test" }));
       builder.onLoad({ filter: /.*/, namespace: "test" }, ({ path }) => ({
         contents: path.endsWith("constants.js")

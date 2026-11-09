@@ -5,10 +5,8 @@
 
 import { getState, setState, estadoFinancieroVacio } from "../state.js";
 import { guardarEnStorage, obtenerDelStorage, eliminarDelStorage, definirAlcanceStorage, sinPersistenciaFinanciera } from "../storage.js";
-import { mostrarToast, initializarIconos } from "../ui.js";
+import { mostrarToast } from "../ui.js";
 import { getSupabaseClient } from "../supabase.js";
-import { recalcularYRenderizar } from "./dashboard.js";
-import { escapeHTML } from "../utils.js";
 
 const STORAGE_USERS = "misfinanzas_users";
 const STORAGE_SESSION = "misfinanzas_session";
@@ -17,6 +15,15 @@ const LOCAL_PASSWORD_ITERATIONS = 210000;
 
 let ultimoErrorAuth = null;
 let ultimoTipoMensajeAuth = "";
+
+export function reiniciarMensajeAuth() {
+  ultimoErrorAuth = null;
+  ultimoTipoMensajeAuth = "";
+}
+
+export function obtenerMensajeAuth() {
+  return { mensaje: ultimoErrorAuth, tipo: ultimoTipoMensajeAuth };
+}
 
 const ERRORES_TRADUCIDOS = [
   { regex: /invalid login credentials|invalid_grant|invalid_credentials/i, msg: "Correo o contraseña incorrectos." },
@@ -79,7 +86,7 @@ function esErrorEmailNoConfirmado(error) {
   const mensaje = `${error?.message || ""} ${error?.code || ""} ${error?.name || ""}`;
   return /email not confirmed|email_not_confirmed/i.test(mensaje);
 }
-const COUNTRY_OPTIONS = [
+export const COUNTRY_OPTIONS = [
   { code: "AR", label: "Argentina", currency: "ARS", language: "es", locale: "es-AR" },
   { code: "BO", label: "Bolivia", currency: "BOB", language: "es", locale: "es-BO" },
   { code: "BR", label: "Brasil", currency: "BRL", language: "pt", locale: "pt-BR" },
@@ -101,30 +108,6 @@ const COUNTRY_OPTIONS = [
 function getCountryConfig(countryCode = "CL") {
   const normalized = countryCode.trim().toUpperCase();
   return COUNTRY_OPTIONS.find((option) => option.code === normalized) || COUNTRY_OPTIONS[3];
-}
-
-function aplicarIdPrefixAuth(container, idPrefix) {
-  const idMap = {
-    "auth-login-form": `${idPrefix}-form`,
-    "auth-name": `${idPrefix}-nombre`,
-    "auth-email": `${idPrefix}-email`,
-    "auth-country": `${idPrefix}-country`,
-    "auth-password": `${idPrefix}-password`,
-    "auth-message": `${idPrefix}-message`,
-  };
-
-  container.querySelectorAll("[for], [aria-describedby], [aria-labelledby], [aria-controls]").forEach((element) => {
-    ["for", "aria-describedby", "aria-labelledby", "aria-controls"].forEach((attribute) => {
-      const value = element.getAttribute(attribute);
-      if (value) element.setAttribute(attribute, value.split(/\s+/).map((id) => idMap[id] || id).join(" "));
-    });
-  });
-  Object.entries(idMap).forEach(([originalId, prefixedId]) => {
-    const element = container.querySelector(`#${originalId}`);
-    if (element) {
-      element.id = prefixedId;
-    }
-  });
 }
 
 function bytesToBase64(bytes) {
@@ -257,34 +240,6 @@ function guardarSesionAuth(sessionData = {}) {
   });
 
   return session;
-}
-
-function redimensionarImagen(archivo, maxSize = 256) {
-  return new Promise((resolve, reject) => {
-    const reader = new FileReader();
-    reader.onerror = () => reject(new Error("No se pudo leer la imagen"));
-    reader.onload = () => {
-      const img = new Image();
-      img.onerror = () => reject(new Error("El archivo seleccionado no es una imagen valida"));
-      img.onload = () => {
-        try {
-          const scale = Math.min(1, maxSize / Math.max(img.width, img.height));
-          const width = Math.max(1, Math.round(img.width * scale));
-          const height = Math.max(1, Math.round(img.height * scale));
-          const canvas = document.createElement("canvas");
-          canvas.width = width;
-          canvas.height = height;
-          const ctx = canvas.getContext("2d");
-          ctx.drawImage(img, 0, 0, width, height);
-          resolve(canvas.toDataURL("image/jpeg", 0.85));
-        } catch (error) {
-          reject(new Error("No se pudo procesar la imagen"));
-        }
-      };
-      img.src = reader.result;
-    };
-    reader.readAsDataURL(archivo);
-  });
 }
 
 function limpiarSesionAuth() {
@@ -687,392 +642,6 @@ export function actualizarPerfil(datos) {
   return true;
 }
 
-let perfilEditInicializado = false;
-
-export function renderizarPerfil() {
-  const vista = document.getElementById("vista-perfil");
-  if (!vista) return;
-
-  const user = obtenerUsuarioActual();
-
-  const setAvatar = (containerId, foto, nombre) => {
-    const container = document.getElementById(containerId);
-    if (!container) return;
-    container.innerHTML = "";
-    if (foto) {
-      const img = document.createElement("img");
-      img.src = foto;
-      img.alt = "Foto de perfil";
-      img.classList.add("profile-avatar-img");
-      container.appendChild(img);
-    } else {
-      container.textContent = (nombre || "U").charAt(0).toUpperCase();
-    }
-  };
-
-  setAvatar("profile-avatar-badge", user?.foto, user?.nombre);
-
-  const nameEl = document.getElementById("profile-user-name");
-  const emailEl = document.getElementById("profile-user-email");
-  if (nameEl) nameEl.textContent = user?.nombre || "Mi perfil";
-  if (emailEl) emailEl.textContent = user?.email || "Usuario de Morelia Finanzas";
-
-  if (perfilEditInicializado) return;
-  perfilEditInicializado = true;
-
-  const editBtn = document.getElementById("profile-edit-info-btn");
-  const editPanel = document.getElementById("profile-edit-panel");
-  const editForm = document.getElementById("profile-edit-form");
-  const nameInput = document.getElementById("profile-edit-name");
-  const emailInput = document.getElementById("profile-edit-email");
-  const photoInput = document.getElementById("profile-photo-input");
-  const photoSelectBtn = document.getElementById("profile-photo-select");
-  const photoRemoveBtn = document.getElementById("profile-photo-remove");
-  const cancelBtn = document.getElementById("profile-edit-cancel");
-
-  let fotoPendiente = null;
-
-  const abrirEdicion = () => {
-    if (!editPanel || !nameInput) return;
-    const usuario = obtenerUsuarioActual();
-    nameInput.value = usuario?.nombre || "";
-    if (emailInput) emailInput.value = usuario?.email || "";
-    fotoPendiente = null;
-    setAvatar("profile-edit-avatar", usuario?.foto, usuario?.nombre);
-    editPanel.hidden = false;
-    editPanel.scrollIntoView({ behavior: "smooth", block: "start" });
-  };
-
-  editBtn?.addEventListener("click", abrirEdicion);
-
-  cancelBtn?.addEventListener("click", () => {
-    if (editPanel) editPanel.hidden = true;
-    if (photoInput) photoInput.value = "";
-  });
-
-  photoSelectBtn?.addEventListener("click", () => photoInput?.click());
-
-  photoInput?.addEventListener("change", async () => {
-    const archivo = photoInput.files?.[0];
-    if (!archivo) return;
-    if (!archivo.type.startsWith("image/")) {
-      mostrarToast("error", "Selecciona un archivo de imagen");
-      return;
-    }
-    try {
-      fotoPendiente = await redimensionarImagen(archivo);
-      setAvatar("profile-edit-avatar", fotoPendiente, user?.nombre);
-    } catch (error) {
-      mostrarToast("error", error?.message || "No se pudo procesar la imagen");
-    }
-  });
-
-  photoRemoveBtn?.addEventListener("click", () => {
-    fotoPendiente = "";
-    setAvatar("profile-edit-avatar", null, user?.nombre);
-    if (photoInput) photoInput.value = "";
-  });
-
-  editForm?.addEventListener("submit", (event) => {
-    event.preventDefault();
-    const nombre = nameInput?.value?.trim() || "";
-    if (nombre.length < 2) {
-      mostrarToast("error", "El nombre debe tener al menos 2 caracteres");
-      return;
-    }
-
-    const datos = { nombre };
-    if (fotoPendiente !== null) {
-      datos.foto = fotoPendiente;
-    }
-
-    const ok = actualizarPerfil(datos);
-    if (!ok) return;
-
-    if (editPanel) editPanel.hidden = true;
-    if (photoInput) photoInput.value = "";
-    renderizarPerfil();
-    renderizarPanelAuth("auth-panel");
-  });
-}
-
-export async function renderizarPanelAuth(containerId = "auth-panel") {
-  const container = document.getElementById(containerId);
-  if (!container) return;
-
-  const state = getState();
-  const idPrefix = `auth-${containerId.replace(/[^a-z0-9_-]/gi, "-")}`;
-
-  if (state.userId) {
-    const user = obtenerUsuarioActual();
-    const fotoSegura =
-      typeof user?.foto === "string" &&
-      /^data:image\/(?:jpeg|jpg|png|webp);base64,/i.test(user.foto)
-        ? user.foto
-        : "";
-    const nombreSeguro = escapeHTML(user?.nombre || "Usuario");
-    const emailSeguro = escapeHTML(user?.email || "");
-    const inicialSegura = escapeHTML((user?.nombre?.charAt(0) || "U").toUpperCase());
-    const avatarHtml = fotoSegura
-      ? `<img src="${fotoSegura}" alt="Foto de perfil" class="user-avatar">`
-      : `<div class="user-avatar">${inicialSegura}</div>`;
-    container.innerHTML = `
-      <div class="auth-panel user-panel">
-        <div class="user-info">
-          ${avatarHtml}
-          <div class="user-details">
-            <span class="user-name">${nombreSeguro}</span>
-            <span class="user-email">${emailSeguro}</span>
-          </div>
-        </div>
-
-        <div class="profile-card">
-          <div class="profile-card-content">
-            <h4>Perfil</h4>
-            <p><strong>Nombre:</strong> ${nombreSeguro}</p>
-            <p><strong>Email:</strong> ${emailSeguro}</p>
-            <p>Tu cuenta esta activa y este panel permanece visible.</p>
-          </div>
-        </div>
-
-        <div class="user-actions">
-          <button type="button" class="btn-primary btn-sm" data-auth-action="logout">
-            Cerrar sesion
-          </button>
-        </div>
-      </div>
-    `;
-
-    container.querySelector("[data-auth-action='logout']")?.addEventListener("click", async () => {
-      cerrarSesion();
-      recalcularYRenderizar();
-      await renderizarPanelAuth(containerId);
-      if (containerId !== "auth-panel") {
-        await renderizarPanelAuth("auth-panel");
-      }
-      window.mostrarLoginScreen?.();
-    });
-    return;
-  }
-
-  const countryOptions = COUNTRY_OPTIONS.map(
-    (option) => `<option value="${option.code}" ${option.code === "CL" ? "selected" : ""}>${option.label}</option>`
-  ).join("");
-
-  const authTemplatePath = "/templates/auth-view.html";
-  try {
-    const respuesta = await fetch(authTemplatePath);
-    if (!respuesta.ok) throw new Error(`No se pudo cargar ${authTemplatePath}`);
-    container.innerHTML = await respuesta.text();
-    aplicarIdPrefixAuth(container, idPrefix);
-  } catch (error) {
-    console.error("Error cargando plantilla de auth:", error);
-    container.innerHTML = `
-      <div class="auth-panel">
-        <div class="auth-panel-brand">
-          <img class="auth-panel-logo" src="/assets/marca/logo-morelia-auth.svg" alt="Morelia">
-        </div>
-        <p class="auth-copy auth-copy--brand">Crea tu cuenta o inicia sesión.</p>
-        <form id="${idPrefix}-form" class="auth-form" novalidate>
-          <label class="auth-field auth-register-only" for="${idPrefix}-nombre" data-auth-register-only>
-            <span>Nombre</span>
-            <input type="text" id="${idPrefix}-nombre" name="name" placeholder="Tu nombre" autocomplete="name" maxlength="100">
-          </label>
-          <label class="auth-field" for="${idPrefix}-email">
-            <span>Correo electrónico</span>
-            <input type="email" id="${idPrefix}-email" name="email" placeholder="tu@email.com" inputmode="email" autocomplete="email" autocapitalize="none" spellcheck="false" required>
-          </label>
-          <label class="auth-field auth-register-only" for="${idPrefix}-country" data-auth-register-only>
-            <span>País</span>
-            <select id="${idPrefix}-country" name="country">${countryOptions}</select>
-          </label>
-          <div class="auth-field">
-            <label for="${idPrefix}-password"><span>Contraseña</span></label>
-            <div class="password-wrapper">
-              <input type="password" id="${idPrefix}-password" name="password" placeholder="••••" autocomplete="current-password" minlength="6" maxlength="60" spellcheck="false" aria-describedby="${idPrefix}-message" required>
-              <button type="button" class="toggle-password-btn" data-auth-action="toggle-password" aria-label="Mostrar contraseña" aria-pressed="false">
-                <i data-lucide="eye-off"></i>
-              </button>
-            </div>
-          </div>
-          <p id="${idPrefix}-message" class="auth-message" role="status" aria-live="polite"></p>
-          <div class="auth-actions">
-            <button type="submit" class="auth-btn auth-btn-primary btn-primary" data-auth-action="login">Iniciar sesión</button>
-            <button type="button" class="auth-btn auth-btn-secondary btn-secondary" data-auth-action="signup">Registrarse</button>
-          </div>
-          <button type="button" class="auth-recover-btn" data-auth-action="recover">¿Olvidaste tu contraseña?</button>
-        </form>
-      </div>
-    `;
-  }
-
-  const countrySelect = container.querySelector(`#${idPrefix}-country`);
-  if (countrySelect) {
-    countrySelect.innerHTML = countryOptions;
-  }
-
-  const loginBtn = container.querySelector("[data-auth-action='login']");
-  const signupBtn = container.querySelector("[data-auth-action='signup']");
-  const recoverBtn = container.querySelector("[data-auth-action='recover']");
-  const togglePasswordBtn = container.querySelector("[data-auth-action='toggle-password']");
-  const message = container.querySelector(".auth-message");
-  const authPanel = container.querySelector(".auth-panel");
-  const authCopy = container.querySelector(".auth-copy--brand");
-  const nameInput = container.querySelector(`#${idPrefix}-nombre`);
-  const emailInput = container.querySelector(`#${idPrefix}-email`);
-  const countryInput = container.querySelector(`#${idPrefix}-country`);
-  const passwordInput = container.querySelector(`#${idPrefix}-password`);
-  let authMode = "login";
-  const isLocalAuthMode = !getSupabaseClient();
-
-  const setLoading = (isLoading) => {
-    [loginBtn, signupBtn, recoverBtn].forEach((button) => {
-      if (!button) return;
-      button.disabled = isLoading;
-      button.toggleAttribute("data-loading", isLoading);
-    });
-  };
-
-  const setMessage = (text, type = "") => {
-    if (!message) return;
-    message.textContent = text;
-    message.classList.toggle("is-error", type === "error");
-    message.classList.toggle("is-success", type === "success");
-  };
-
-  const setAuthMode = (mode) => {
-    const isSignup = mode === "signup";
-    authMode = isSignup ? "signup" : "login";
-
-    authPanel?.classList.toggle("is-signup", isSignup);
-    authPanel?.setAttribute("data-auth-mode", authMode);
-
-    nameInput?.toggleAttribute("required", isSignup);
-    countryInput?.toggleAttribute("required", isSignup);
-
-    if (nameInput) nameInput.disabled = !isSignup;
-    if (countryInput) countryInput.disabled = !isSignup;
-    if (passwordInput) {
-      passwordInput.autocomplete = isSignup ? "new-password" : "current-password";
-    }
-    if (authCopy) {
-      authCopy.textContent = isLocalAuthMode
-        ? isSignup
-          ? "Cuenta local en este dispositivo. Sin recuperación por correo."
-          : "Modo local en este dispositivo. Sin recuperación por correo."
-        : isSignup
-          ? "Crea tu cuenta."
-          : "Inicia sesión.";
-    }
-    if (signupBtn) {
-      signupBtn.textContent = isSignup ? "Crear cuenta" : "Registrarse";
-    }
-    if (loginBtn) {
-      loginBtn.textContent = isSignup ? "Ya tengo cuenta" : "Iniciar sesión";
-      loginBtn.type = isSignup ? "button" : "submit";
-    }
-
-    setMessage("");
-  };
-
-  const refreshAuthPanels = () => {
-    // Reinicializar período, respaldo y sincronización bajo la nueva cuenta.
-    window.location.reload();
-  };
-
-  const runAuthAction = async (action) => {
-    const email = emailInput?.value || "";
-    const password = passwordInput?.value || "";
-    const nombre = nameInput?.value || "";
-    const country = countryInput?.value || "CL";
-
-    ultimoErrorAuth = null;
-    ultimoTipoMensajeAuth = "";
-    setLoading(true);
-    setMessage(
-      action === "signup"
-        ? "Creando cuenta..."
-        : action === "recover"
-          ? "Enviando correo de recuperacion..."
-          : "Iniciando sesion..."
-    );
-
-    try {
-      const ok =
-        action === "signup"
-          ? await registrarUsuario(nombre, email, password, country)
-          : action === "recover"
-            ? await recuperarPassword(email)
-            : await iniciarSesion(email, password);
-
-      if (ok && action !== "recover") {
-        refreshAuthPanels();
-      } else if (ok) {
-        setMessage("Te enviamos un correo para recuperar tu contrasena.", "success");
-      } else {
-        setMessage(
-          ultimoErrorAuth || "Revisa los datos e intentalo nuevamente.",
-          ultimoTipoMensajeAuth || "error"
-        );
-      }
-    } finally {
-      setLoading(false);
-    }
-  };
-
-  setAuthMode("login");
-
-  togglePasswordBtn?.addEventListener("click", () => {
-    if (!passwordInput || !togglePasswordBtn) return;
-    const isVisible = passwordInput.type === "text";
-    passwordInput.type = isVisible ? "password" : "text";
-    togglePasswordBtn.setAttribute("aria-pressed", String(!isVisible));
-    togglePasswordBtn.setAttribute(
-      "aria-label",
-      isVisible ? "Mostrar contrasena" : "Ocultar contrasena"
-    );
-
-    const iconoLucide = togglePasswordBtn.querySelector("[data-lucide]");
-    if (iconoLucide) {
-      iconoLucide.setAttribute("data-lucide", isVisible ? "eye" : "eye-off");
-      initializarIconos();
-      return;
-    }
-
-  });
-
-  container.querySelector(`#${idPrefix}-form`)?.addEventListener("submit", (event) => {
-    event.preventDefault();
-    if (authMode === "signup") {
-      runAuthAction("signup");
-      return;
-    }
-
-    runAuthAction("login");
-  });
-
-  loginBtn?.addEventListener("click", (event) => {
-    if (authMode !== "signup") return;
-    event.preventDefault();
-    setAuthMode("login");
-    emailInput?.focus();
-  });
-
-  signupBtn?.addEventListener("click", () => {
-    if (authMode !== "signup") {
-      setAuthMode("signup");
-      nameInput?.focus();
-      return;
-    }
-
-    runAuthAction("signup");
-  });
-  recoverBtn?.addEventListener("click", () => runAuthAction("recover"));
-
-  // Procesar iconos Lucide del panel recién renderizado
-  initializarIconos();
-}
-
 export default {
   inicializarAuth,
   registrarUsuario,
@@ -1082,7 +651,4 @@ export default {
   haySesionActiva,
   obtenerUsuarioActual,
   actualizarPerfil,
-  renderizarPerfil,
-  renderizarPanelAuth,
-
 };

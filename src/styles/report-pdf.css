@@ -1,0 +1,153 @@
+* {
+  margin: 0;
+  padding: 0;
+  box-sizing: border-box;
+}
+
+body {
+  padding: 2rem;
+  color: #1e293b;
+  font-family: "Segoe UI", Tahoma, sans-serif;
+}
+
+.header {
+  margin-bottom: 2rem;
+  padding-bottom: 1rem;
+  border-bottom: 2px solid #0284c7;
+  text-align: center;
+}
+
+.header h1 {
+  margin-bottom: 0.25rem;
+  color: #0284c7;
+  font-size: 1.8rem;
+}
+
+.header p {
+  color: #64748b;
+  font-size: 0.9rem;
+}
+
+.summary {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 1rem;
+  margin-bottom: 2rem;
+}
+
+.summary-card {
+  padding: 1rem;
+  border-radius: 0.5rem;
+  text-align: center;
+}
+
+.summary-card--income {
+  border: 1px solid #a7f3d0;
+  background: #ecfdf5;
+}
+
+.summary-card--expense {
+  border: 1px solid #fecaca;
+  background: #fef2f2;
+}
+
+.summary-card--balance {
+  border: 1px solid #bae6fd;
+  background: #f0f9ff;
+}
+
+.summary-label {
+  margin-bottom: 0.25rem;
+  color: #64748b;
+  font-size: 0.75rem;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+}
+
+.summary-value {
+  font-size: 1.25rem;
+  font-weight: 700;
+}
+
+.summary-card--income .summary-value {
+  color: #059669;
+}
+
+.summary-card--expense .summary-value {
+  color: #dc2626;
+}
+
+.summary-card--balance .summary-value {
+  color: #0284c7;
+}
+
+table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 0.8rem;
+}
+
+th {
+  border-bottom: 2px solid #e2e8f0;
+  padding: 0.6rem;
+  background: #f1f5f9;
+  text-align: left;
+  font-weight: 600;
+}
+
+td {
+  border-bottom: 1px solid #f1f5f9;
+  padding: 0.5rem 0.6rem;
+}
+
+tbody tr:hover {
+  background: #f8fafc;
+}
+
+.amount {
+  text-align: right;
+}
+
+.transaction-type {
+  font-weight: 600;
+}
+
+.transaction-type--income {
+  color: #059669;
+}
+
+.transaction-type--expense {
+  color: #dc2626;
+}
+
+.transaction-amount {
+  text-align: right;
+  font-weight: 600;
+}
+
+.savings-transfers {
+  margin-top: 2rem;
+}
+
+.savings-transfers h2 {
+  margin-bottom: 0.5rem;
+  font-size: 1.1rem;
+}
+
+.savings-transfers p {
+  margin-bottom: 1rem;
+  font-size: 0.8rem;
+}
+
+.footer {
+  margin-top: 2rem;
+  color: #94a3b8;
+  font-size: 0.75rem;
+  text-align: center;
+}
+
+@media print {
+  body {
+    padding: 1rem;
+  }
+}

@@ -1,0 +1,24 @@
+<div class="auth-panel user-panel">
+  <div class="user-info">
+    {{avatar}}
+    <div class="user-details">
+      <span class="user-name">{{name}}</span>
+      <span class="user-email">{{email}}</span>
+    </div>
+  </div>
+
+  <div class="profile-card">
+    <div class="profile-card-content">
+      <h4>Perfil</h4>
+      <p><strong>Nombre:</strong> {{name}}</p>
+      <p><strong>Email:</strong> {{email}}</p>
+      <p>Tu cuenta esta activa y este panel permanece visible.</p>
+    </div>
+  </div>
+
+  <div class="user-actions">
+    <button type="button" class="btn-primary btn-sm" data-auth-action="logout">
+      Cerrar sesion
+    </button>
+  </div>
+</div>

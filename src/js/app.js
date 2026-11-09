@@ -73,7 +73,9 @@ import {
   renderizarPresupuesto,
   verificarAlertasPresupuesto,
 } from "./modules/budgets.js";
-import { inicializarAuth, renderizarPanelAuth, renderizarPerfil, haySesionActiva, cerrarSesion } from "./modules/auth.js";
+import { inicializarAuth, haySesionActiva, cerrarSesion } from "./modules/auth.js";
+import { renderizarPanelAuth } from "./modules/auth-panel.js";
+import { renderizarPerfil } from "./modules/auth-profile.js";
 import { registrarServiceWorker, configurarInstalacion } from "./pwa.js";
 import { iniciarSincronizacionCuenta } from "./modules/cloud-sync.js";
 
