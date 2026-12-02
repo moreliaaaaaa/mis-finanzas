@@ -1,10 +1,12 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { build } from "esbuild";
+import { readFileSync } from "node:fs";
 
 const bundle = await build({
   stdin: {
-    contents: `export { obtenerDatosPeriodoActual, obtenerDatosPeriodoHistorico } from './src/js/modules/export.js';`,
+    contents: `export { calcularBalanceReporte, obtenerDatosPeriodoActual, obtenerDatosPeriodoHistorico } from './src/js/modules/export.js';
+      export { generarHTMLReportePDF } from './src/js/modules/report-pdf.js';`,
     resolveDir: process.cwd(),
   },
   bundle: true,
@@ -19,7 +21,9 @@ const bundle = await build({
         namespace: "test-assets",
       }));
       builder.onLoad({ filter: /.*/, namespace: "test-assets" }, ({ path }) => ({
-        contents: `export default ${JSON.stringify(path.endsWith(".html?raw") ? "<html></html>" : "")};`,
+        contents: `export default ${JSON.stringify(path.endsWith(".html?raw")
+          ? readFileSync("src/templates/report-pdf.html", "utf8")
+          : readFileSync("src/styles/report-pdf.css", "utf8"))};`,
         loader: "js",
       }));
       builder.onResolve({ filter: /(?:ui|constants|utils)\.js$/ }, ({ path }) => ({ path, namespace: "test" }));
@@ -75,4 +79,23 @@ test("la exportacion historica usa la instantanea del cierre", () => {
 
   assert.deepEqual(result.transactions.map(({ id }) => id), ["cerrado"]);
   assert.deepEqual(result.savingsTransfers.map(({ id }) => id), ["transferencia-cerrada"]);
+});
+
+test("el balance del reporte incluye las transferencias desde ahorro sin sumarlas a ingresos", () => {
+  const savingsTransfers = [{ fecha: "2026-12-02", monto: 94000, detalle: "Gasto no especificado" }];
+  const balance = api.calcularBalanceReporte(526500, 579000, savingsTransfers);
+  assert.equal(balance, 41500);
+  assert.equal(api.calcularBalanceReporte(526500, 579000, []), -52500);
+
+  const report = api.generarHTMLReportePDF({
+    start: "2026-11-05",
+    end: "2026-12-04",
+    transactions: [],
+    savingsTransfers,
+    totalIngresos: 526500,
+    totalEgresos: 579000,
+    balance,
+  });
+  assert.match(report, /Balance Neto[\s\S]*41500/);
+  assert.match(report, /Incluye 94000 transferidos desde ahorros; no cuentan como ingresos/);
 });

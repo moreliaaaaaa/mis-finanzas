@@ -1,6 +1,10 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { prepararTransferencia, sumarTransferencias } from "../src/js/modules/savings-core.js";
+import {
+  prepararDevolucionTransferencia,
+  prepararTransferencia,
+  sumarTransferencias,
+} from "../src/js/modules/savings-core.js";
 const state = { savings: 405000, savingsTransfers: [], currentPeriodStart: "2026-09-05", currentPeriodEnd: "2026-10-04" };
 const input = { monto: 150000, fecha: "2026-09-06", today: "2026-09-06", id: "one", detalle: "Cubrir gastos" };
 
@@ -29,4 +33,22 @@ test("un retiro del mes anterior no vuelve a sumarse al balance actual", () => {
   assert.equal(sumarTransferencias([
     { fecha: "2026-09-04", monto: 100000 }, { fecha: "2026-09-05", monto: 150000 },
   ], "2026-09-05", "2026-10-04"), 150000);
+});
+test("devolver una transferencia repone el ahorro y la quita del balance", () => {
+  const stateWithTransfers = {
+    savings: 0,
+    savingsTransfers: [
+      { id: "return", fecha: "2026-11-05", monto: 529500, detalle: "Arriendo" },
+      { id: "keep", fecha: "2026-11-06", monto: 2000, detalle: "Otro" },
+    ],
+  };
+  const next = prepararDevolucionTransferencia(stateWithTransfers, "return");
+  assert.equal(next.savings, 529500);
+  assert.deepEqual(next.savingsTransfers, [stateWithTransfers.savingsTransfers[1]]);
+  assert.equal(sumarTransferencias(next.savingsTransfers), 2000);
+  assert.equal(stateWithTransfers.savingsTransfers.length, 2);
+});
+test("no se puede devolver una transferencia inexistente o con ID vacío", () => {
+  assert.throws(() => prepararDevolucionTransferencia(state, ""));
+  assert.throws(() => prepararDevolucionTransferencia(state, "missing"));
 });

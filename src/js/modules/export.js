@@ -8,6 +8,7 @@ import { mostrarToast } from "../ui.js";
 import { CATEGORIAS, MENSAJES } from "../constants.js";
 import { obtenerFechaHoy } from "../utils.js";
 import { periodoVisible } from "./period-dates.js";
+import { sumarTransferencias } from "./savings-core.js";
 import { generarHTMLReportePDF, imprimirReportePDF } from "./report-pdf.js";
 
 function neutralizarFormulaCSV(value) {
@@ -24,6 +25,10 @@ function etiquetaCategoria(categoriaId) {
   const todasLas = [...CATEGORIAS.ingreso, ...CATEGORIAS.egreso];
   const catObj = todasLas.find((c) => c.id === categoriaId);
   return catObj ? catObj.label : categoriaId;
+}
+
+export function calcularBalanceReporte(totalIngresos, totalEgresos, savingsTransfers = []) {
+  return totalIngresos - totalEgresos + sumarTransferencias(savingsTransfers);
 }
 
 export function obtenerDatosPeriodoActual(state = getState(), now = new Date()) {
@@ -222,7 +227,7 @@ export function exportarPDF(datos = null) {
     }
   });
 
-  const balance = totalIngresos - totalEgresos;
+  const balance = calcularBalanceReporte(totalIngresos, totalEgresos, savingsTransfers);
 
   const transactionsWithCategory = transactions.map((transaction) => ({
     ...transaction,

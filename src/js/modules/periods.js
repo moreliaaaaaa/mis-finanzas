@@ -14,7 +14,12 @@ import { mostrarToast } from "../ui.js";
 import { recalcularYRenderizar, limpiarFiltros } from "./dashboard.js";
 import { renderizarPeriodoEnDOM } from "./periods-render.js";
 import { fechaLocalISO } from "./period-dates.js";
-import { prepararTransferencia, sumarTransferencias, transferenciasDelPeriodo } from "./savings-core.js";
+import {
+  prepararDevolucionTransferencia,
+  prepararTransferencia,
+  sumarTransferencias,
+  transferenciasDelPeriodo,
+} from "./savings-core.js";
 
 
 /* ==========================================================================
@@ -752,6 +757,25 @@ export function transferirAhorro({ monto, fecha = fechaLocalISO(), detalle = "" 
     recalcularYRenderizar();
     renderizarSeccionPeriodo();
     mostrarToast("success", "Ahorro transferido al balance. Registra el gasto por separado si aún no lo hiciste.");
+    return true;
+  } catch (error) {
+    mostrarToast("error", error.message);
+    return false;
+  }
+}
+
+export function devolverTransferenciaAhorro(transferId) {
+  try {
+    const state = getState();
+    const transfer = (state.savingsTransfers || []).find((item) => item.id === transferId);
+    if (!transfer) throw new Error("La transferencia ya no está disponible para devolver.");
+
+    const updates = prepararDevolucionTransferencia(state, transferId);
+    if (!guardarEstadoPeriodo(updates)) throw new Error("No se pudo guardar la devolución en este dispositivo.");
+    setState(updates);
+    recalcularYRenderizar();
+    renderizarSeccionPeriodo();
+    mostrarToast("success", `${formatMoneda(transfer.monto)} devueltos a ahorros.`);
     return true;
   } catch (error) {
     mostrarToast("error", error.message);

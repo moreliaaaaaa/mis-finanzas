@@ -43,55 +43,72 @@
       </div>
     </div>
     <div class="filters-container">
-      <div class="search-box">
-        <svg
-          class="search-icon"
-          width="16"
-          height="16"
-          viewBox="0 0 24 24"
-          fill="none"
-          stroke="currentColor"
-          stroke-width="2"
-        >
-          <circle cx="11" cy="11" r="8"></circle>
-          <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
-        </svg>
-        <input
-          type="text"
-          id="busqueda-movimientos"
-          class="search-input"
-          aria-label="Buscar movimientos"
-          placeholder="Buscar por detalle, categoría o fecha..."
-        />
-      </div>
-      <div class="date-filters">
-        <div class="date-filter-group">
-          <label for="filtro-fecha-inicio" class="date-label">Desde:</label>
-          <input type="date" id="filtro-fecha-inicio" class="date-input" />
-        </div>
-        <div class="date-filter-group">
-          <label for="filtro-fecha-fin" class="date-label">Hasta:</label>
-          <input type="date" id="filtro-fecha-fin" class="date-input" />
-        </div>
-        <button
-          type="button"
-          id="btn-limpiar-filtros"
-          class="btn-clear-filters"
-        >
-          <svg
-            width="14"
-            height="14"
-            viewBox="0 0 24 24"
-            fill="none"
-            stroke="currentColor"
-            stroke-width="2"
-          >
-            <line x1="18" y1="6" x2="6" y2="18"></line>
-            <line x1="6" y1="6" x2="18" y2="18"></line>
+      <details class="filter-disclosure filter-disclosure-search">
+        <summary class="filter-disclosure-toggle" aria-controls="busqueda-movimientos-panel">
+          <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <circle cx="11" cy="11" r="8"></circle>
+            <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
           </svg>
-          Limpiar
-        </button>
-      </div>
+          <span>Buscar</span>
+          <span class="filter-disclosure-chevron" aria-hidden="true"></span>
+        </summary>
+        <div class="filter-disclosure-content" id="busqueda-movimientos-panel">
+          <div class="search-box">
+            <input
+              type="text"
+              id="busqueda-movimientos"
+              class="search-input"
+              aria-label="Buscar movimientos"
+              placeholder="Buscar por detalle, categoría o fecha..."
+            />
+          </div>
+        </div>
+      </details>
+      <details class="filter-disclosure filter-disclosure-dates">
+        <summary class="filter-disclosure-toggle" aria-controls="filtro-fechas-panel">
+          <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <rect x="3" y="5" width="18" height="16" rx="2"></rect>
+            <line x1="16" y1="3" x2="16" y2="7"></line>
+            <line x1="8" y1="3" x2="8" y2="7"></line>
+            <line x1="3" y1="11" x2="21" y2="11"></line>
+          </svg>
+          <span>Fecha y mes</span>
+          <span class="filter-disclosure-chevron" aria-hidden="true"></span>
+        </summary>
+        <div class="filter-disclosure-content" id="filtro-fechas-panel">
+          <div class="date-filters">
+            <div class="date-filter-group">
+              <label for="filtro-fecha-inicio" class="date-label">Desde:</label>
+              <input type="date" id="filtro-fecha-inicio" class="date-input" />
+            </div>
+            <div class="date-filter-group">
+              <label for="filtro-fecha-fin" class="date-label">Hasta:</label>
+              <input type="date" id="filtro-fecha-fin" class="date-input" />
+            </div>
+            <button
+              type="button"
+              id="btn-limpiar-filtros"
+              class="btn-clear-filters"
+              aria-label="Limpiar filtros"
+              title="Limpiar filtros"
+            >
+              <svg
+                width="14"
+                height="14"
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                stroke-width="2"
+                aria-hidden="true"
+              >
+                <line x1="18" y1="6" x2="6" y2="18"></line>
+                <line x1="6" y1="6" x2="18" y2="18"></line>
+              </svg>
+              Limpiar
+            </button>
+          </div>
+        </div>
+      </details>
     </div>
     <div class="history-filters">
       <span class="filter-label">Tipo:</span>
@@ -123,7 +140,7 @@
         Egresos
       </button>
     </div>
-    <div id="lista-movimientos-dashboard" class="history-list">
+    <div id="lista-movimientos-dashboard" class="history-results">
       <div class="empty-state">
         <div class="empty-state-icon">
           <i data-lucide="inbox"></i>

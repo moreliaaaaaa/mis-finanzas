@@ -189,17 +189,20 @@ function renderTarjetasPeriodo(resumen) {
         <button type="submit" class="btn-period-close" ${resumen.savings <= 0 ? "disabled" : ""}>Transferir al balance</button>
       </form>
     </details>
-    ${renderTransferencias(resumen.savingsTransfers)}
+    ${renderTransferencias(resumen.savingsTransfers, true)}
   `;
 }
 
-function renderTransferencias(transfers = []) {
+function renderTransferencias(transfers = [], canRefund = false) {
   if (!transfers.length) return "";
   return `<section class="savings-transfer-history">
     <h3 class="closed-period-heading">Transferencias desde ahorro (${transfers.length})</h3>
     <ul class="closed-period-movements">${[...transfers].reverse().map((item) => `<li class="closed-period-movement">
       <div class="closed-period-movement-copy"><span class="closed-period-movement-meta">${formatearFecha(item.fecha)} · Ahorro → balance</span><span>${escapeHTML(item.detalle || "Uso de ahorro")}</span></div>
-      <strong>${formatMoneda(item.monto)}</strong>
+      <div class="savings-transfer-actions">
+        <strong>${formatMoneda(item.monto)}</strong>
+        ${canRefund ? `<button type="button" class="btn-secondary btn-sm" data-refund-transfer="${escapeHTML(item.id)}" aria-label="Devolver ${escapeHTML(formatMoneda(item.monto))} a ahorros">Devolver a ahorro</button>` : ""}
+      </div>
     </li>`).join("")}</ul>
   </section>`;
 }
@@ -404,6 +407,16 @@ export function renderizarPeriodoEnDOM(resumen) {
         if (!window.transferirAhorro(payload)) {
           Object.entries(payload).forEach(([name, value]) => { form.elements[name].value = value; });
         }
+      });
+      tarjetas.querySelectorAll("[data-refund-transfer]").forEach((button) => {
+        button.addEventListener("click", () => {
+          const transferId = button.dataset.refundTransfer;
+          if (!transferId) return;
+          const confirmado = window.confirm(
+            `¿Devolver ${button.getAttribute("aria-label")?.replace("Devolver ", "").replace(" a ahorros", "")} a ahorros? Se quitará esta transferencia del balance del período.`
+          );
+          if (confirmado) window.devolverTransferenciaAhorro(transferId);
+        });
       });
     }
 

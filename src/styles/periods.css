@@ -290,6 +290,13 @@
 .savings-transfer-panel input:focus-visible { outline: 2px solid #0284c7; outline-offset: 2px; }
 .savings-transfer-available { font-size: 0.875rem; }
 .savings-transfer-panel button:disabled { opacity: 0.5; cursor: not-allowed; }
+.savings-transfer-actions {
+  display: grid;
+  justify-items: end;
+  gap: 0.35rem;
+}
+.savings-transfer-actions strong { white-space: nowrap; }
+.savings-transfer-actions button { min-height: 2rem; }
 .balance-savings-note { font-size: 0.875rem; line-height: 1.5; margin: 0.5rem 0 0; color: white; }
 
 

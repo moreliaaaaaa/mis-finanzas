@@ -10,7 +10,7 @@ import {
   updateTransaction,
   deleteTransaction,
 } from "../state.js";
-import { obtenerDelStorage } from "../storage.js";
+import { guardarPeriodoStorage, obtenerDelStorage } from "../storage.js";
 import {
   guardarTransaccionSupabase,
   actualizarTransaccionSupabase,
@@ -30,6 +30,7 @@ import { generarId, obtenerFechaHoy } from "../utils.js";
 import { CATEGORIAS, GRUPOS_CATEGORIAS, MENSAJES } from "../constants.js";
 import { recalcularYRenderizar } from "./dashboard.js";
 import { obtenerCategorias } from "./categories.js";
+import { prepararCorreccionPeriodoCerrado } from "./period-corrections.js";
 
 function verificarCopiaLocal(transactions) {
   return JSON.stringify(obtenerDelStorage("transactions")) === JSON.stringify(transactions);
@@ -66,6 +67,8 @@ export async function guardarRegistro() {
 
   const transaccionesAnteriores = state.transactions.map((transaction) => ({ ...transaction }));
   let transaccionAplicada = false;
+  let correccionPeriodo = null;
+  let periodoCorregido = false;
 
   try {
     mostrarCargandoBoton("#btn-submit", editId ? "Actualizando..." : "Guardando...");
@@ -88,6 +91,18 @@ export async function guardarRegistro() {
       // Modo nuevo
       const newId = generarId();
       const newTx = { id: newId, ...transaccionData };
+      correccionPeriodo = prepararCorreccionPeriodoCerrado(
+        getState(),
+        newTx,
+        categoriasDisponibles.find((item) => item.id === categoria)?.label
+      );
+      if (correccionPeriodo) {
+        if (!guardarPeriodoStorage(correccionPeriodo)) {
+          throw new Error("No se pudo guardar la corrección del período en este dispositivo.");
+        }
+        periodoCorregido = true;
+        setState(correccionPeriodo);
+      }
       addTransaction(newTx);
       transaccionAplicada = true;
 
@@ -107,10 +122,29 @@ export async function guardarRegistro() {
     establecerValorInput("#fecha", obtenerFechaHoy());
     setTipoMovimiento(tipo);
     recalcularYRenderizar();
+    if (correccionPeriodo) {
+      mostrarToast("success", "Movimiento agregado y ahorro del período actualizado.");
+    }
   } catch (error) {
     console.error("Error guardando:", error);
     if (transaccionAplicada) {
       setState({ transactions: transaccionesAnteriores });
+    }
+    if (periodoCorregido) {
+      const periodoAnterior = {
+        periodDay: state.periodDay,
+        savings: state.savings,
+        savingsTransfers: state.savingsTransfers || [],
+        debt: state.debt,
+        currentPeriodStart: state.currentPeriodStart,
+        currentPeriodEnd: state.currentPeriodEnd,
+        periodHistory: state.periodHistory || [],
+      };
+      if (guardarPeriodoStorage(periodoAnterior)) {
+        setState(periodoAnterior);
+      } else {
+        console.error("No se pudo revertir la corrección del período tras un error.");
+      }
     }
     mostrarToast("error", error?.message || MENSAJES.error.errorGuardar);
   } finally {

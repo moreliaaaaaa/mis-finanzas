@@ -59,6 +59,7 @@ import {
   renderizarSeccionPeriodo,
   cerrarPeriodo,
   transferirAhorro,
+  devolverTransferenciaAhorro,
   configurarDiaCierre,
   calcularFechasPeriodo,
 } from "./modules/periods.js";
@@ -612,6 +613,7 @@ window.renderizarGraficosEgresos = async () => {
 // Exponer funciones de periodo
 window.cerrarPeriodo = cerrarPeriodo;
 window.transferirAhorro = transferirAhorro;
+window.devolverTransferenciaAhorro = devolverTransferenciaAhorro;
 window.cambiarDiaCierre = configurarDiaCierre;
 
 // Iniciar app cuando DOM esté listo

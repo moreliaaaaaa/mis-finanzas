@@ -1,4 +1,5 @@
 import { escapeHTML, formatMoneda, formatearFechaTexto } from "../utils.js";
+import { sumarTransferencias } from "./savings-core.js";
 import reportTemplate from "../../templates/report-pdf.html?raw";
 import reportStyles from "../../styles/report-pdf.css?inline";
 
@@ -56,6 +57,7 @@ export function generarHTMLReportePDF({
   totalEgresos,
   balance,
 }) {
+  const transferidoDesdeAhorros = sumarTransferencias(savingsTransfers);
   const values = {
     styles: reportStyles,
     generatedDate: new Date().toLocaleDateString("es-ES", {
@@ -66,6 +68,9 @@ export function generarHTMLReportePDF({
     totalIngresos: formatMoneda(totalIngresos),
     totalEgresos: formatMoneda(totalEgresos),
     balance: formatMoneda(balance),
+    balanceNote: transferidoDesdeAhorros > 0
+      ? `Incluye ${formatMoneda(transferidoDesdeAhorros)} transferidos desde ahorros; no cuentan como ingresos.`
+      : "",
     transactionRows: transactions.map(renderTransactionRow).join(""),
     savingsTransfersSection: renderSavingsTransfers(savingsTransfers),
     periodStart: formatearFechaTexto(start),

@@ -32,3 +32,25 @@ export function prepararTransferencia(state, { monto, fecha, detalle, id, today 
     savingsTransfers: [...(state.savingsTransfers || []), transfer],
   };
 }
+
+export function prepararDevolucionTransferencia(state, transferId) {
+  if (typeof transferId !== "string" || !transferId.trim()) {
+    throw new Error("No se identificó la transferencia que quieres devolver.");
+  }
+
+  const transfers = Array.isArray(state.savingsTransfers) ? state.savingsTransfers : [];
+  const matches = transfers.filter((item) => item.id === transferId);
+  if (matches.length !== 1) {
+    throw new Error("La transferencia ya no está disponible para devolver.");
+  }
+
+  const cents = Math.round(Number(matches[0].monto) * 100);
+  if (!Number.isFinite(cents) || cents <= 0) {
+    throw new Error("El importe de la transferencia no es válido.");
+  }
+
+  return {
+    savings: (Math.round(Number(state.savings || 0) * 100) + cents) / 100,
+    savingsTransfers: transfers.filter((item) => item.id !== transferId),
+  };
+}

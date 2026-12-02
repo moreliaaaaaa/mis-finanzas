@@ -35,6 +35,7 @@ export const CATEGORIAS = {
     // Familia y Niños
     { id: "gastos_ninos", label: "Gastos de los niños", grupo: "familia" },
     { id: "salidas_familia", label: "Salidas en familia", grupo: "familia" },
+    { id: "no_especificado", label: "No especificado", grupo: "otro" },
     // Cierre de Periodo (categorías internas)
     { id: "ahorro_periodo", label: "Ahorro (Cierre de Periodo)", grupo: "ahorro" },
     { id: "deficit_periodo", label: "Déficit (Cierre de Periodo)", grupo: "deficit" },
@@ -78,6 +79,12 @@ export const GRUPOS_CATEGORIAS = {
     label: "Familia y Niños",
     icon: "users",
     color: "#f97316",
+  },
+  otro: {
+    id: "otro",
+    label: "Otros",
+    icon: "wallet",
+    color: "#64748b",
   },
 };
 

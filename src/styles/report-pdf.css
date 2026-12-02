@@ -69,6 +69,12 @@ body {
   font-weight: 700;
 }
 
+.summary-note {
+  margin-top: 0.35rem;
+  color: #64748b;
+  font-size: 0.7rem;
+}
+
 .summary-card--income .summary-value {
   color: #059669;
 }
